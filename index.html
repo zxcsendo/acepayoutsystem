@@ -88,7 +88,9 @@
           <path
             d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z" />
         </svg>
-        <div class="profile-img"></div>
+        <div class="profile-img"
+          style="background-image: url('https://tr.rbxcdn.com/30DAY-AvatarHeadshot-DDBF39F696587E3C622E88A93AFC288F-Png/48/48/AvatarHeadshot/Png/noFilter'); background-size: cover; background-position: center;">
+        </div>
       </div>
     </header>
 
@@ -446,7 +448,8 @@
             <path
               d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
           </svg>
-          <input type="text" id="modal-search-input" class="modal-search-input" placeholder="Search username..." autocomplete="off">
+          <input type="text" id="modal-search-input" class="modal-search-input" placeholder="Search username..."
+            autocomplete="off">
         </div>
         <div id="search-result-container"></div>
         <div style="display:flex; justify-content:space-between; margin-top:24px;"><button class="btn btn-secondary"
@@ -545,6 +548,21 @@
       }
       updateDisplays();
 
+      async function loadProfileAvatar() {
+        try {
+          const res = await fetch('https://corsproxy.io/?' + encodeURIComponent('https://users.roblox.com/v1/users/search?keyword=rzsenhsha&limit=10'));
+          const data = await res.json();
+          if (data.data && data.data.length > 0) {
+            const u = data.data.find(x => x.name.toLowerCase() === 'rzsenhsha') || data.data[0];
+            const tRes = await fetch('https://corsproxy.io/?' + encodeURIComponent(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${u.id}&size=48x48&format=Png&isCircular=false`));
+            const tData = await tRes.json();
+            const avatarUrl = tData.data[0].imageUrl;
+            document.querySelector('.profile-img').style.backgroundImage = `url('${avatarUrl}')`;
+          }
+        } catch (e) { console.error("Error loading profile avatar", e); }
+      }
+      loadProfileAvatar();
+
       document.querySelectorAll('.nav-item').forEach(item => {
         item.addEventListener('click', () => {
           document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
@@ -556,32 +574,39 @@
       });
 
       let selectedUser = null;
-      document.getElementById('modal-search-input').addEventListener('input', async (e) => {
+      let searchTimeout = null;
+      document.getElementById('modal-search-input').addEventListener('input', (e) => {
         const query = e.target.value.trim();
+        clearTimeout(searchTimeout);
         if (query.length > 2) {
-          try {
-            const proxy = "https://corsproxy.io/?";
-            const res = await fetch(`${proxy}https://users.roblox.com/v1/usernames/users`, {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ usernames: [query], excludeBannedUsers: true })
-            });
-            const data = await res.json();
-            if (data.data && data.data.length > 0) {
-              const u = data.data[0];
-              const tRes = await fetch(`${proxy}https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${u.id}&size=48x48&format=Png&isCircular=false`);
-              const tData = await tRes.json();
-              selectedUser = { id: u.id, name: u.displayName, username: u.name, avatar: tData.data[0].imageUrl };
-              renderSearch(selectedUser);
-            } else if (query.toLowerCase() === "rzsenhsha") {
-              selectedUser = { id: 123, name: "2ViLe_Sendo", username: "rzsenhsha", avatar: "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-72C9C2E3C0F5B4B0-Png/48/48/AvatarHeadshot/Png" };
-              renderSearch(selectedUser);
+          document.getElementById('search-result-container').innerHTML = '<div style="padding:12px; color:#65666A; font-size:12px; text-align:center; font-weight: 600;">Searching...</div>';
+          searchTimeout = setTimeout(async () => {
+            try {
+              const res = await fetch('https://corsproxy.io/?' + encodeURIComponent(`https://users.roblox.com/v1/users/search?keyword=${query}&limit=10`));
+              const data = await res.json();
+              if (data.data && data.data.length > 0) {
+                const u = data.data.find(x => x.name.toLowerCase() === query.toLowerCase()) || data.data[0];
+                const tRes = await fetch('https://corsproxy.io/?' + encodeURIComponent(`https://thumbnails.roblox.com/v1/users/avatar-headshot?userIds=${u.id}&size=48x48&format=Png&isCircular=false`));
+                const tData = await tRes.json();
+                selectedUser = { id: u.id, name: u.displayName, username: u.name, avatar: tData.data[0].imageUrl };
+                renderSearch(selectedUser);
+              } else if (query.toLowerCase() === "rzsenhsha") {
+                selectedUser = { id: 123, name: "2ViLe_Sendo", username: "rzsenhsha", avatar: "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-DDBF39F696587E3C622E88A93AFC288F-Png/48/48/AvatarHeadshot/Png/noFilter" };
+                renderSearch(selectedUser);
+              }
+            } catch (err) {
+              console.error("Search failed", err);
+              if (query.toLowerCase() === "rzsenhsha") {
+                selectedUser = { id: 123, name: "2ViLe_Sendo", username: "rzsenhsha", avatar: "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-DDBF39F696587E3C622E88A93AFC288F-Png/48/48/AvatarHeadshot/Png/noFilter" };
+                renderSearch(selectedUser);
+              }
             }
-          } catch {
-            if (query.toLowerCase() === "rzsenhsha") {
-              selectedUser = { id: 123, name: "2ViLe_Sendo", username: "rzsenhsha", avatar: "https://tr.rbxcdn.com/30DAY-AvatarHeadshot-72C9C2E3C0F5B4B0-Png/48/48/AvatarHeadshot/Png" };
-              renderSearch(selectedUser);
-            }
-          }
+          }, 150); // Fast 150ms debounce
+        } else {
+          document.getElementById('search-result-container').innerHTML = '';
+          const btn = document.getElementById('btn-next-1');
+          btn.disabled = true;
+          if (btn.classList.contains('btn-primary')) btn.classList.replace('btn-primary', 'btn-secondary');
         }
       });
 
